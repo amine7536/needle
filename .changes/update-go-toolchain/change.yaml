@@ -1,0 +1,28 @@
+version: theway.change/v1beta1
+description: Upgrade the module and CI to Go 1.27.5 with go.mod as the single Go version source
+tasks:
+  - text: >-
+      Set go.mod to `go 1.27.0` and `toolchain go1.27.5` with
+      `go mod edit -go=1.27.0 -toolchain=go1.27.5`, then run `go mod tidy`
+      with go1.27.5; stop and report if any require version changes
+  - text: >-
+      Run build, vet, gofmt, `make ca-test cert-test test`, golangci-lint
+      v2.16.x and govulncheck v1.11.0 under go1.27.5, and fix in code any
+      finding they raise
+  - text: >-
+      In ci.yml job `test`: drop the `go-version` matrix key, set platforms
+      to `[ubuntu-26.04, windows-2025]`, use `go-version-file: "go.mod"` in
+      "Set up Go", and reduce the three `matrix.go-version == '1.25.x'`
+      guards to `runner.os != 'Windows'`
+  - text: >-
+      In ci.yml job `test`: pin golangci-lint-action to
+      `ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0` with
+      `version: v2.16`, and install govulncheck `@v1.11.0`
+  - text: >-
+      In ci.yml job `release`: set `runs-on: ubuntu-26.04` and use
+      `go-version-file: "go.mod"` in "Set up Go"; check the file with
+      `actionlint -ignore 'label "ubuntu-26\.04" is unknown'
+      .github/workflows/ci.yml` (exit 0)
+  - text: >-
+      Update the Prerequisites of README.md and CONTRIBUTING.md to
+      `Go 1.27 or later` and `golangci-lint 2.16.0 or later`
