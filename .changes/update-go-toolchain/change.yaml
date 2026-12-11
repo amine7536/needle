@@ -1,14 +1,30 @@
 version: theway.change/v1beta1
-description: Upgrade the module and CI to Go 1.27.5 with go.mod as the single Go version source
+description: Upgrade the module and CI to Go 1.27.5 with go.mod as the single Go version source and fix the vulnerable coredns, x/net and grpc dependencies
 tasks:
   - text: >-
-      Set go.mod to `go 1.27.0` and `toolchain go1.27.5` with
-      `go mod edit -go=1.27.0 -toolchain=go1.27.5`, then run `go mod tidy`
-      with go1.27.5; stop and report if any require version changes
+      With go1.27.5 and `GOTOOLCHAIN=local`, run
+      `go mod edit -go=1.27.0 -toolchain=go1.27.5`, then
+      `go get github.com/coredns/coredns@v1.14.7 golang.org/x/net@v0.64.0 google.golang.org/grpc@v1.83.2`,
+      then `go mod tidy`; stop and report if the result differs from the
+      expected go.mod of the spec's edit 1; commit the resulting go.mod and
+      go.sum alone, with no other file
+  - text: >-
+      In cmd/needle_test.go, make `Test_Start_SuccessWithCoreDNS` and
+      `Test_Start_HTTPServerCreateError` wait (5-second timeout) for the
+      mock calls made from goroutines before asserting expectations, as
+      the spec's edit 2 states; check with
+      `go test -race -count=1000 -run 'Test_Start_SuccessWithCoreDNS|Test_Start_HTTPServerCreateError' ./cmd/`
   - text: >-
       Run build, vet, gofmt, `make ca-test cert-test test`, golangci-lint
-      v2.16.x and govulncheck v1.11.0 under go1.27.5, and fix in code any
-      finding they raise
+      v2.16.x, govulncheck v1.11.0, the GoReleaser cross-builds and the
+      CoreDNS smoke test of the spec's Success Criteria under go1.27.5.
+      Fix in code any lint or vet finding. If govulncheck exits non-zero,
+      stop and report each finding (ID, module, fixed version) and change
+      no module or code for it. For the smoke test, install `dig` and
+      `openssl` when missing; if they cannot be installed, report the smoke
+      test as not verified; if outbound DNS is unavailable, run the
+      `ads.needle.test` check and report the `example.com` check as not
+      verified
   - text: >-
       In ci.yml job `test`: drop the `go-version` matrix key, set platforms
       to `[ubuntu-26.04, windows-2025]`, use `go-version-file: "go.mod"` in
